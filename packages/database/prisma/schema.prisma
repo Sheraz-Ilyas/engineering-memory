@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Source {
+  id        String   @id @default(cuid())
+  type      String
+  name      String
+  createdAt DateTime @default(now())
+
+  messages DiscordMessage[]
+}
+
+model DiscordMessage {
+  id               String   @id @default(cuid())
+  discordMessageId String   @unique
+  sourceId         String
+
+  channelId         String
+  channelName       String
+  threadId          String?
+
+  authorId          String
+  authorName        String
+
+  content           String
+  messageUrl        String?
+  createdAt         DateTime
+
+  source Source @relation(fields: [sourceId], references: [id])
+
+  @@index([channelId])
+  @@index([threadId])
+  @@index([createdAt])
+}
