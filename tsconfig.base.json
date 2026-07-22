@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@engineering-memory/shared": ["packages/shared/src/index.ts"],
+      "@engineering-memory/shared/*": ["packages/shared/src/*"],
+      "@engineering-memory/database": ["packages/database/src/index.ts"],
+      "@engineering-memory/database/*": ["packages/database/src/*"],
+      "@engineering-memory/ai": ["packages/ai/src/index.ts"],
+      "@engineering-memory/ai/*": ["packages/ai/src/*"]
+    }
+  }
+}
