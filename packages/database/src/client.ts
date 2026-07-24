@@ -1,8 +1,10 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Prisma } from "./generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
+
+export { Prisma };
 
 config({ path: resolve(dirname(fileURLToPath(import.meta.url)), "../.env") });
 

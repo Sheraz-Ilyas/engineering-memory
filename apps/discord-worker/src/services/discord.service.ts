@@ -1,38 +1,28 @@
-import { prisma } from "@engineering-memory/database";
+import { prisma, type Prisma } from "@engineering-memory/database";
 
 export async function saveMessage(message: {
   id: string;
   channelId: string;
   channelName: string;
+  threadId?: string | null;
+  replyToMessageId?: string | null;
   authorId: string;
   authorName: string;
   content: string;
   createdAt: Date;
 }) {
-  await prisma.discordMessage.create({
-    data: {
-      discordMessageId: message.id,
+  const data: Prisma.DiscordMessageUncheckedCreateInput = {
+    discordMessageId: message.id,
+    sourceId: "discord",
+    channelId: message.channelId,
+    channelName: message.channelName,
+    threadId: message.threadId ?? null,
+    replyToMessageId: message.replyToMessageId ?? null,
+    authorId: message.authorId,
+    authorName: message.authorName,
+    content: message.content,
+    createdAt: message.createdAt,
+  };
 
-      source: {
-        connectOrCreate: {
-          where: { id: "discord-default" },
-          create: {
-            id: "discord-default",
-            type: "discord",
-            name: "Discord",
-          },
-        },
-      },
-
-      channelId: message.channelId,
-      channelName: message.channelName,
-
-      authorId: message.authorId,
-      authorName: message.authorName,
-
-      content: message.content,
-
-      createdAt: message.createdAt,
-    },
-  });
+  await prisma.discordMessage.create({ data });
 }

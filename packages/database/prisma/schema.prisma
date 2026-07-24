@@ -1,5 +1,6 @@
 generator client {
   provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -7,33 +8,35 @@ datasource db {
 }
 
 model Source {
-  id        String   @id @default(cuid())
-  type      String
-  name      String
-  createdAt DateTime @default(now())
+  id       String @id @default(cuid())
+  name     String
 
   messages DiscordMessage[]
 }
 
 model DiscordMessage {
-  id               String   @id @default(cuid())
-  discordMessageId String   @unique
-  sourceId         String
+  id                String   @id @default(cuid())
+
+  discordMessageId  String   @unique
+  sourceId          String
 
   channelId         String
   channelName       String
+
   threadId          String?
+  replyToMessageId  String?
 
-  authorId          String
-  authorName        String
+  authorId           String
+  authorName         String
 
-  content           String
-  messageUrl        String?
-  createdAt         DateTime
+  content            String
+  createdAt          DateTime
 
   source Source @relation(fields: [sourceId], references: [id])
 
-  @@index([channelId])
+  @@index([sourceId])
   @@index([threadId])
+  @@index([replyToMessageId])
+  @@index([channelId])
   @@index([createdAt])
 }

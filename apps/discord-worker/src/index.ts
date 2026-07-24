@@ -21,18 +21,32 @@ client.once(Events.ClientReady, (client) => {
 });
 
 client.on(Events.MessageCreate, async (message) => {
-  if (message.author.bot) return;
+  if (message.author.bot || message.system) return;
+  // Thread creation often fires MessageCreate with empty content before the real reply.
+  if (!message.content.trim()) return;
 
   try {
-    const channelName =
-      "name" in message.channel
-        ? message.channel.name
+    const channel = message.channel;
+    const inThread = channel.isThread();
+
+    // In a thread, channelId/name are the thread itself — use the parent channel instead.
+    const channelId = inThread
+      ? (channel.parentId ?? channel.id)
+      : message.channelId;
+
+    const channelName = inThread
+      ? (channel.parent?.name ?? "unknown")
+      : "name" in channel && channel.name
+        ? channel.name
         : "unknown";
 
     await saveMessage({
       id: message.id,
-      channelId: message.channelId,
+      channelId,
       channelName,
+      threadId: inThread ? channel.id : null,
+      // Only set when the user clicks "Reply" in Discord — posting in a thread alone does not set this.
+      replyToMessageId: message.reference?.messageId ?? null,
       authorId: message.author.id,
       authorName: message.author.username,
       content: message.content,
