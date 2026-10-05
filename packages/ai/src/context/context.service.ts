@@ -1,8 +1,11 @@
 import { prisma } from "@engineering-memory/database";
 
 type RetrievedMessage = {
-  sourceId: string;
-  threadId: string | null;
+    discordMessageId: string;
+
+    sourceId: string;
+
+    threadId: string | null;
 };
 
 export class ContextService {
@@ -11,57 +14,82 @@ export class ContextService {
   ) {
     const matchedMessage =
       await prisma.discordMessage.findUnique({
-        where: {
-          discordMessageId:
-            message.sourceId,
-        },
-      });
+    where: {
+        discordMessageId:
+            message.discordMessageId,
+    },
+});
 
     if (!matchedMessage) {
       return [];
     }
 
-    const conversationId =
-      matchedMessage.threadId ??
-      matchedMessage.discordMessageId;
-
-    const messages =
-      await prisma.discordMessage.findMany({
+    /**
+     * THREAD
+     *
+     * Load the complete thread.
+     */
+    if (matchedMessage.threadId) {
+      return prisma.discordMessage.findMany({
         where: {
           OR: [
-            // The matched message itself
             {
               discordMessageId:
-                matchedMessage.discordMessageId,
+                matchedMessage.threadId,
             },
-
-            // All messages belonging to the same thread
             {
-              threadId: conversationId,
+              threadId:
+                matchedMessage.threadId,
             },
-
-            // Messages explicitly replying to the matched message
-            {
-              replyToMessageId:
-                matchedMessage.discordMessageId,
-            },
-
-            // The message this matched message explicitly replies to
-            ...(matchedMessage.replyToMessageId
-              ? [
-                  {
-                    discordMessageId:
-                      matchedMessage.replyToMessageId,
-                  },
-                ]
-              : []),
           ],
         },
         orderBy: {
           createdAt: "asc",
         },
       });
+    }
 
-    return messages;
+    /**
+     * NON THREAD
+     *
+     * Load nearby conversation.
+     */
+
+    const channelMessages =
+      await prisma.discordMessage.findMany({
+        where: {
+          channelId:
+            matchedMessage.channelId,
+        },
+        orderBy: {
+          createdAt: "asc",
+        },
+      });
+
+    const index =
+      channelMessages.findIndex(
+        (message) =>
+          message.discordMessageId ===
+          matchedMessage.discordMessageId,
+      );
+
+    if (index === -1) {
+      return [matchedMessage];
+    }
+
+    const START = Math.max(
+      0,
+      index - 3,
+    );
+
+    const END = Math.min(
+      channelMessages.length,
+      index + 4,
+    );
+
+    return channelMessages.slice(
+      START,
+      END,
+    );
   }
 }

@@ -1,8 +1,8 @@
+import { AgentService } from './../../../../../packages/ai/src/agent/agent.service';
 import { NextRequest, NextResponse } from "next/server";
 
-import { RagService } from "@engineering-memory/ai";
 
-const ragService = new RagService();
+const agent = new AgentService();
 
 export async function POST(req: NextRequest) {
   try {
@@ -22,10 +22,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result =
-      await ragService.answer(question);
+    const answer =
+      await agent.decide(question);
 
-    return NextResponse.json(result);
+
+    return NextResponse.json(answer);
   } catch (error) {
     console.error(
       "Chat API error:",

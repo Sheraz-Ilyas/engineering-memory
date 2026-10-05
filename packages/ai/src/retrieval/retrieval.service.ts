@@ -1,13 +1,9 @@
 import { ContextService } from "../context/context.service";
-import { EmbeddingService } from "../embeddings/embedding.service";
-import { QdrantService } from "../vector/qdrant.service";
+import { HybridSearchService } from "./hybrid-search.service";
 
 export class RetrievalService {
-  private readonly embeddingService =
-    new EmbeddingService();
-
-  private readonly qdrantService =
-    new QdrantService();
+  private readonly hybridSearchService =
+    new HybridSearchService();
 
   private readonly contextService =
     new ContextService();
@@ -16,43 +12,77 @@ export class RetrievalService {
     query: string,
     limit = 5,
   ) {
-    const queryEmbedding =
-      await this.embeddingService.generate(query);
-
-    if (!queryEmbedding) {
-      throw new Error(
-        "Failed to generate query embedding.",
-      );
-    }
-
-    const results =
-      await this.qdrantService.search(
-        queryEmbedding,
+    const candidates =
+      await this.hybridSearchService.search(
+        query,
         limit,
       );
 
-    const contexts = [];
+    const contexts: {
+      score: number;
 
-    for (const result of results) {
-      const payload =
-        result.payload as {
-          sourceId: string;
-          channelId: string;
-          channelName: string;
-          threadId: string | null;
-          replyToMessageId: string | null;
-          authorName: string;
-          content: string;
-          createdAt: string;
-        };
+      sourceId: string;
 
+      channelId: string;
+      channelName: string;
+
+      threadId: string | null;
+
+      summary: string;
+
+      messages: Awaited<
+        ReturnType<
+          ContextService["getConversationContext"]
+        >
+      >;
+    }[] = [];
+
+    const seen =
+      new Set<string>();
+
+    for (const candidate of candidates) {
       const messages =
-        await this.contextService
-          .getConversationContext(payload);
+        await this.contextService.getConversationContext(
+          candidate,
+        );
+
+      if (messages.length === 0) {
+        continue;
+      }
+
+      const conversationKey =
+        candidate.threadId ??
+        candidate.discordMessageId;
+
+      if (
+        seen.has(
+          conversationKey,
+        )
+      ) {
+        continue;
+      }
+
+      seen.add(
+        conversationKey,
+      );
 
       contexts.push({
-        score: result.score,
-        sourceId: payload.sourceId,
+        score: candidate.score,
+
+        sourceId:
+          candidate.sourceId,
+
+        channelId:
+          candidate.channelId,
+
+        channelName:
+          candidate.channelName,
+
+        threadId:
+          candidate.threadId,
+
+        summary: "",
+
         messages,
       });
     }

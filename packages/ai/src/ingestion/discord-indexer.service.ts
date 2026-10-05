@@ -64,14 +64,19 @@ export class DiscordIndexerService {
         message.discordMessageId,
         embedding,
         {
-          source: "discord",
-          sourceId: message.discordMessageId,
+          discordMessageId: message.discordMessageId,
+
+          sourceId: message.sourceId,
+
           channelId: message.channelId,
           channelName: message.channelName,
+
           threadId: message.threadId,
           replyToMessageId: message.replyToMessageId,
+
           authorName: message.authorName,
           content: message.content,
+
           createdAt: message.createdAt.toISOString(),
         },
       );

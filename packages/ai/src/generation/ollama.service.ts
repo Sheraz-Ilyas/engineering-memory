@@ -7,9 +7,8 @@ export class OllamaService {
     process.env.OLLAMA_MODEL ??
     "qwen3:8b";
 
-  async generate(
-    question: string,
-    context: string,
+  async raw(
+    prompt: string,
   ): Promise<string> {
     const url = `${this.baseUrl}/api/generate`;
 
@@ -18,16 +17,19 @@ export class OllamaService {
 
     const response = await fetch(url, {
       method: "POST",
+
       headers: {
-        "Content-Type": "application/json",
+        "Content-Type":
+          "application/json",
       },
+
       body: JSON.stringify({
         model: this.model,
-        prompt: this.buildPrompt(
-          question,
-          context,
-        ),
+
+        prompt,
+
         stream: false,
+
         options: {
           temperature: 0.2,
         },
@@ -43,11 +45,25 @@ export class OllamaService {
       );
     }
 
-    const data = JSON.parse(responseText) as {
+    const data = JSON.parse(
+      responseText,
+    ) as {
       response: string;
     };
 
     return data.response;
+  }
+
+  async generate(
+    question: string,
+    context: string,
+  ): Promise<string> {
+    return this.raw(
+      this.buildPrompt(
+        question,
+        context,
+      ),
+    );
   }
 
   private buildPrompt(
